@@ -191,9 +191,11 @@
     .progress,.hint,.ov-toggle,.strip,.tool,.cover{display:none !important}
     figure.art img{max-height:60% !important}
   }
+.section.category-hidden{display:none !important} .category-picker{position:fixed;top:20px;left:20px;z-index:90;background:#fff;border:1px solid #ddd;padding:8px 12px;color:#555;font:inherit;font-size:13px}
 </style>
 </head>
 <body>
+<label class="category-picker">分类 <select id="displayCategory" aria-label="展示分类"><option value="爱秀" selected>爱秀</option><option value="和居路幼儿园">和居路幼儿园</option><option value="日常">日常</option></select></label>
   <div class="progress" id="progress"></div>
   <button class="ov-toggle" id="ovToggle" type="button" aria-label="作品概览">概览</button>
   <div class="hint" id="hint"></div>
@@ -721,10 +723,11 @@ document.documentElement.classList.add('js');
 
 const viewport = document.getElementById('viewport');
 const progress = document.getElementById('progress');
-const sections = Array.from(document.querySelectorAll('.section'));
+const allSections = Array.from(document.querySelectorAll('.section'));
+let sections = allSections.slice();
 const works = () => sections.filter(s => s.classList.contains('work'));
 const isMobile = () => window.matchMedia('(max-width:820px), (max-height:520px) and (orientation:landscape)').matches;
-const total = sections.length;
+let total = sections.length;
 
 /* ---------- 进度点：作品多时只显示当前页附近的 5 个 ---------- */
 const MAXDOTS = 5;
@@ -875,19 +878,26 @@ function jumpTo(no) {
 const chips = Array.from(document.querySelectorAll('.chip'));
 const countEl = document.getElementById('ovCount');
 function filter(cat) {
+  allSections.forEach(s => s.classList.toggle('category-hidden', s.classList.contains('work') && s.dataset.cat !== cat));
+  sections = allSections.filter(s => !s.classList.contains('category-hidden'));
+  total = sections.length;
   const cells = Array.from(document.querySelectorAll('.cell'));
-  cells.forEach(c => c.classList.toggle('hide', cat !== 'all' && c.dataset.cat !== cat));
+  cells.forEach(c => c.classList.toggle('hide', c.dataset.cat !== cat));
   chips.forEach(ch => ch.classList.toggle('on', ch.dataset.cat === cat));
-  if (countEl) {
-    const n = cat === 'all' ? works().length : cells.filter(c => c.dataset.cat === cat).length;
-    countEl.textContent = (cat === 'all' ? '共 ' : cat + ' · ') + n + ' 件';
-  }
+  const n = cells.filter(c => c.dataset.cat === cat).length;
+  countEl.textContent = cat + ' · ' + n + ' 件';
+  document.querySelector('.cover .count').textContent = cat + ' · ' + n + ' 件记录 · 2026';
+  document.getElementById('displayCategory').value = cat;
+  dotFrom = -1; dots = []; curIdx = 0;
+  viewport.scrollTo({left:0,top:0,behavior:'instant'});
+  updateProgress();
 }
-chips.forEach(ch => ch.addEventListener('click', () => {
-  const c = ch.dataset.cat;
-  filter(ch.classList.contains('on') && c !== 'all' ? 'all' : c);
-}));
-filter('all');
+chips.forEach(ch => {
+  if (ch.dataset.cat === 'all') ch.style.display = 'none';
+  else ch.addEventListener('click', () => filter(ch.dataset.cat));
+});
+document.getElementById('displayCategory').addEventListener('change', e => filter(e.target.value));
+filter('爱秀');
 
 /* ---------- 提示 ---------- */
 const hint = document.getElementById('hint');
